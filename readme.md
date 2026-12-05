@@ -23,29 +23,32 @@
 - **前端**：Vue 3 (CDN), Tailwind CSS, 原生 Fetch API
 - **协议**：IMAP (邮件拉取), RESTful API (前后端通信)
 
-##  项目结构
+## 项目结构
 
 ```text
 ai-task-memory/
-├── backend/                # 后端代码
-│   ├── app/
-│   │   ├── ai_engine/      # AI 引擎模块 (Prompt构建, DeepSeek调用, JSON解析)
-│   │   ├── api/            # API 路由 (任务管理, 配置管理)
-│   │   ├── core/           # 核心配置 (数据库连接, 环境变量)
-│   │   ├── jobs/           # 定时任务 (IMAP 邮件拉取)
-│   │   ├── models/         # SQLAlchemy 数据库模型
-│   │   ├── schemas/        # Pydantic 数据校验模型
-│   │   ├── services/       # 核心业务逻辑
-│   │   └── main.py         # FastAPI 启动入口
-│   ├── init_db.py          # 数据库初始化脚本
-│   └── requirements.txt    # Python 依赖
-├── frontend/               # 前端代码
-│   ├── css/                # 样式文件
-│   ├── js/                 # Vue 逻辑与 API 请求封装
-│   └── index.html          # 前端主页面
-├── .gitignore              # Git 忽略配置
-├── start.bat               # Windows 一键启动脚本
-└── README.md               # 项目说明文档
+├── backend/                    # 后端代码目录
+│   ├── app/                    # 核心应用包
+│   │   ├── ai_engine/          # AI 引擎模块 (本地小模型拦截, DeepSeek 调用, Prompt 构建)
+│   │   ├── api/                # API 路由层 (任务管理, 配置管理)
+│   │   ├── core/               # 核心配置 (数据库连接, 环境变量读取)
+│   │   ├── jobs/               # 定时任务 (IMAP 邮件增量拉取)
+│   │   ├── models/             # SQLAlchemy 数据库模型 (User, Task, Message 等)
+│   │   ├── schemas/            # Pydantic 数据校验模型
+│   │   ├── services/           # 核心业务逻辑 (消息处理, 任务状态机, QQ 推送)
+│   │   └── main.py             # FastAPI 启动入口
+│   ├── .env                    # 环境变量文件 (存放密钥、端口配置，不提交至 Git)
+│   ├── init_db.py              # 数据库初始化建表脚本
+│   ├── qq_bot.py               # QQ 双向智能机器人服务脚本
+│   └── requirements.txt        # Python 依赖清单
+├── frontend/                   # 前端代码目录 (原生 HTML/CSS/JS)
+│   ├── css/                    # 样式文件
+│   ├── js/                     # JS 逻辑与 API 请求封装
+│   └── index.html              # 前端主页面入口
+├── models/                     # 本地大模型文件目录 (如 Qwen-0.8B.gguf，不提交至 Git)
+├── .gitignore                  # Git 忽略配置 (忽略模型、.env 等大文件/敏感信息)
+├── start.bat                   # Windows 一键启动脚本 (拉起四个核心服务)
+└── README.md                   # 项目说明文档
 ```
 
 ##  快速开始 (Quick Start)
