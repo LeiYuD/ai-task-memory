@@ -31,3 +31,6 @@ class Message(Base):
     created_at = Column(DateTime, default=datetime.utcnow, comment="入库时间")
 
     user = relationship("User", backref="messages")
+
+    has_attachment = Column(Integer, default=0)
+    attachment_summary = Column(Text, nullable=True)
