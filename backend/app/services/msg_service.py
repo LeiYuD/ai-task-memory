@@ -56,22 +56,33 @@ def send_qq_notification(title: str, sender: str):
 
 
 def process_message_with_ai(db: Session, message: Message, user_threshold: float = 0.7):
-    """处理单封邮件：小模型过滤 -> 大模型提取 -> 存库 -> QQ 推送"""
+    """处理单封邮件：有附件直通；无附件走小模型过滤 -> 大模型提取 -> 存库 -> QQ 推送"""
     time_str = (
         message.msg_time.strftime("%Y-%m-%d %H:%M:%S") if message.msg_time else "未知"
     )
-    email_context = f"邮件接收时间: {time_str}\n发件人: {message.sender_name}\n主题: {message.subject}\n正文: {message.content}"
+    email_context = (
+        f"邮件接收时间: {time_str}\n"
+        f"发件人: {message.sender_name}\n"
+        f"主题: {message.subject}\n"
+        f"正文: {message.content}"
+    )
 
-    # 1. 小模型过滤
-    if not check_is_task_by_local_model(email_context):
-        print(f"❌ [小模型拦截] 无关邮件，跳过：{message.subject}")
-        message.is_processed = 2
-        db.commit()
-        return
+    # 1. 有附件直接放行，避免正文为空时被本地小模型误拦
+    if getattr(message, "has_attachment", 0) == 1:
+        print(
+            f"✅ [附件直通] 邮件包含附件，跳过本地小模型，直接交给 DeepSeek：{message.subject}"
+        )
+    else:
+        # 2. 无附件走小模型过滤
+        if not check_is_task_by_local_model(email_context):
+            print(f"❌ [小模型拦截] 无关邮件，跳过：{message.subject}")
+            message.is_processed = 2
+            db.commit()
+            return
 
-    print(f"✅ [小模型放行] 发现任务迹象，调用 DeepSeek 提取：{message.subject}")
+        print(f"✅ [小模型放行] 发现任务迹象，调用 DeepSeek 提取：{message.subject}")
 
-    # 2. 大模型提取
+    # 3. 大模型提取
     ai_result = extract_task_from_text(email_context)
 
     if ai_result.get("has_task") and ai_result.get("confidence", 0) >= user_threshold:
@@ -84,7 +95,7 @@ def process_message_with_ai(db: Session, message: Message, user_threshold: float
             except ValueError:
                 pass
 
-        # 3. 写入数据库
+        # 4. 写入数据库
         new_task = Task(
             user_id=message.user_id,
             source_msg_id=message.id,
@@ -97,7 +108,7 @@ def process_message_with_ai(db: Session, message: Message, user_threshold: float
         db.add(new_task)
         db.commit()
 
-        # 4. 触发 QQ 推送
+        # 5. 触发 QQ 推送
         send_qq_notification(title=new_task.title, sender=message.sender_name)
 
     message.is_processed = 1
